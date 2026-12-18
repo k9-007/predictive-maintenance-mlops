@@ -1,0 +1,165 @@
+# Predictive maintenance pipeline
+#
+# Runs on every push to main, and on demand from the Actions tab. Four jobs
+# run one after another, each on a fresh machine:
+#
+#   1. register-data   validate the dataset in data/ and register it
+#   2. prepare-data    clean it and create the train and test splits
+#   3. train-model     tune six models, track every run in MLflow, keep the best
+#   4. deploy-model    check the Streamlit app with the new model, then commit
+#                      the model to main
+#
+# Files pass from job to job as workflow artifacts. Streamlit Community Cloud
+# watches main, so the commit made by job 4 is what redeploys the app.
+
+name: Predictive Maintenance Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Job 4 pushes the trained model back to the repository.
+permissions:
+  contents: write
+
+# One run at a time, so two runs never push to main at the same moment.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  MLFLOW_DISABLE_AGENT_HINT: "1"
+
+jobs:
+  register-data:
+    name: 1. Register data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install the pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+      - name: Validate and register the dataset
+        run: python src/register_data.py
+      - name: Publish the registry record for the last job
+        uses: actions/upload-artifact@v7
+        with:
+          name: dataset-registry
+          path: data/dataset_registry.json
+          if-no-files-found: error
+
+  prepare-data:
+    name: 2. Prepare data
+    needs: register-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install the pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+      - name: Clean the data and create the train and test splits
+        run: python src/prepare_data.py
+      - name: Publish the splits for the next job
+        uses: actions/upload-artifact@v7
+        with:
+          name: data-splits
+          path: artifacts/data_splits/
+          if-no-files-found: error
+
+  train-model:
+    name: 3. Train models
+    needs: prepare-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install the pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+      - name: Fetch the splits from the previous job
+        uses: actions/download-artifact@v8
+        with:
+          name: data-splits
+          path: artifacts/data_splits/
+      - name: Tune, track and evaluate the models
+        run: python src/train.py
+      - name: Publish the MLflow tracking store
+        uses: actions/upload-artifact@v7
+        with:
+          name: experiment-tracking
+          path: |
+            mlflow.db
+            mlruns/
+          if-no-files-found: error
+      - name: Publish the best model for the next job
+        uses: actions/upload-artifact@v7
+        with:
+          name: trained-model
+          path: |
+            models/
+            reports/model_comparison.csv
+            reports/experiment_log.csv
+          if-no-files-found: error
+
+  deploy-model:
+    name: 4. Deploy model
+    needs: train-model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      # Only the file that Streamlit Community Cloud installs, so the check
+      # runs with exactly the libraries the deployed app will have.
+      - name: Install the deployment dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch the best model from the previous job
+        uses: actions/download-artifact@v8
+        with:
+          name: trained-model
+          path: .
+      - name: Fetch the registry record from the first job
+        uses: actions/download-artifact@v8
+        with:
+          name: dataset-registry
+          path: data/
+      - name: Check the Streamlit app with the new model
+        run: python src/check_app.py
+      # A push made with the workflow's own token does not start another run,
+      # so the pipeline cannot trigger itself.
+      - name: Commit the model and push it to main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dataset_registry.json models/ reports/model_comparison.csv reports/experiment_log.csv
+          if git diff --cached --quiet; then
+            echo "Nothing changed: main already holds this model."
+            echo "### Deployment: nothing to push, main already holds this model" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Update model from pipeline run #${{ github.run_number }} [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            echo "### Deployment: model pushed to main as $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Streamlit Community Cloud redeploys the app from main." >> "$GITHUB_STEP_SUMMARY"
+          fi

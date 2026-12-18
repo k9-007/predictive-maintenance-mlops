@@ -1,0 +1,4 @@
+# Dependencies of the training pipeline (src/): everything the app needs,
+# plus MLflow for experiment tracking.
+-r requirements.txt
+mlflow==3.16.1

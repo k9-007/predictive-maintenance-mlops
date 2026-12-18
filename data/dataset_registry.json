@@ -1,0 +1,27 @@
+{
+  "name": "engine-sensor-health",
+  "source": "Automotive Vehicles Engine Health Dataset (Kaggle, CC0-1.0): https://www.kaggle.com/datasets/parvmodi/automotive-vehicles-engine-health-dataset",
+  "path": "data/engine_data.csv",
+  "sha256": "616c7b985ec00e299061f02b11fd866f8eca16b5e8d15d4a61a5fbfd116b8045",
+  "size_bytes": 1301801,
+  "rows": 19535,
+  "columns": {
+    "Engine rpm": "int64",
+    "Lub oil pressure": "float64",
+    "Fuel pressure": "float64",
+    "Coolant pressure": "float64",
+    "lub oil temp": "float64",
+    "Coolant temp": "float64",
+    "Engine Condition": "int64"
+  },
+  "target": "Engine Condition",
+  "class_counts": {
+    "0": 7218,
+    "1": 12317
+  },
+  "missing_values": 0,
+  "duplicate_rows": 0,
+  "validation": "passed",
+  "warnings": [],
+  "registered_at_utc": "2026-12-04T18:57:09+00:00"
+}

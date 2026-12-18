@@ -1,0 +1,10 @@
+# Dependencies of the deployed Streamlit app (app.py).
+# Streamlit Community Cloud installs this file when it builds the app.
+# The versions are the ones the model was trained with, so the saved model
+# loads in the app exactly as it was written by the pipeline.
+streamlit==1.68.0
+pandas==3.0.6
+numpy==2.5.3
+scikit-learn==1.9.1
+xgboost==3.2.0
+joblib==1.6.0

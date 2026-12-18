@@ -1,0 +1,16 @@
+# Workflow artifacts: passed between jobs, never committed
+artifacts/
+
+# Local MLflow tracking store (published by the workflow as an artifact)
+mlflow.db
+mlruns/
+
+# Figures and tables exported by the analysis notebook for the written report
+reports/figures/
+reports/tables/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.venv/
