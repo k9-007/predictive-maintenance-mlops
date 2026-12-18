@@ -1,0 +1,137 @@
+{
+  "algorithm": "xgboost",
+  "selection_metric": "cv_roc_auc",
+  "best_params": {
+    "colsample_bytree": 0.6,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 5,
+    "n_estimators": 600,
+    "reg_lambda": 5,
+    "subsample": 0.85
+  },
+  "cv_metrics": {
+    "cv_roc_auc": 0.7029,
+    "cv_recall": 0.8535,
+    "cv_precision": 0.692,
+    "cv_f1": 0.7643,
+    "cv_accuracy": 0.668,
+    "cv_roc_auc_std": 0.0061,
+    "train_roc_auc": 0.7248
+  },
+  "test_metrics": {
+    "roc_auc": 0.7021,
+    "recall": 0.8563,
+    "precision": 0.6888,
+    "f1": 0.7634,
+    "accuracy": 0.6655,
+    "flagged_share": 0.7837
+  },
+  "decision_threshold": 0.5,
+  "priority_bands": [
+    {
+      "band": "High",
+      "min_probability": 0.7,
+      "max_probability": 1.0,
+      "validation_engines": 5484,
+      "validation_share": 0.3509,
+      "validation_maintenance_rate": 0.8129,
+      "test_engines": 1359,
+      "test_share": 0.3478,
+      "test_maintenance_rate": 0.8094
+    },
+    {
+      "band": "Medium",
+      "min_probability": 0.5,
+      "max_probability": 0.7,
+      "validation_engines": 6671,
+      "validation_share": 0.4269,
+      "validation_maintenance_rate": 0.5924,
+      "test_engines": 1703,
+      "test_share": 0.4359,
+      "test_maintenance_rate": 0.5925
+    },
+    {
+      "band": "Lower",
+      "min_probability": 0.0,
+      "max_probability": 0.5,
+      "validation_engines": 3472,
+      "validation_share": 0.2222,
+      "validation_maintenance_rate": 0.4156,
+      "test_engines": 845,
+      "test_share": 0.2163,
+      "test_maintenance_rate": 0.4189
+    }
+  ],
+  "features": [
+    "engine_rpm",
+    "lub_oil_pressure",
+    "fuel_pressure",
+    "coolant_pressure",
+    "lub_oil_temp",
+    "coolant_temp"
+  ],
+  "inputs": {
+    "engine_rpm": {
+      "min_allowed": 1,
+      "max_allowed": null,
+      "train_min": 77.0,
+      "train_median": 746.0,
+      "train_max": 2239.0
+    },
+    "lub_oil_pressure": {
+      "min_allowed": 0,
+      "max_allowed": null,
+      "train_min": 0.0034,
+      "train_median": 3.1542,
+      "train_max": 7.2656
+    },
+    "fuel_pressure": {
+      "min_allowed": 0,
+      "max_allowed": null,
+      "train_min": 0.0032,
+      "train_median": 6.196,
+      "train_max": 21.1383
+    },
+    "coolant_pressure": {
+      "min_allowed": 0,
+      "max_allowed": null,
+      "train_min": 0.0025,
+      "train_median": 2.1663,
+      "train_max": 7.4785
+    },
+    "lub_oil_temp": {
+      "min_allowed": 0,
+      "max_allowed": 150,
+      "train_min": 71.322,
+      "train_median": 76.8094,
+      "train_max": 89.5808
+    },
+    "coolant_temp": {
+      "min_allowed": 0,
+      "max_allowed": 150,
+      "train_min": 61.6733,
+      "train_median": 78.3682,
+      "train_max": 118.372
+    }
+  },
+  "target": "engine_condition",
+  "positive_class": "1 = needs maintenance",
+  "train_rows": 15627,
+  "test_rows": 3907,
+  "train_maintenance_share": 0.6305,
+  "dataset_sha256": "616c7b985ec00e299061f02b11fd866f8eca16b5e8d15d4a61a5fbfd116b8045",
+  "mlflow_experiment": "predictive-maintenance-engine",
+  "mlflow_run_id": "ae3ce6cf18c9479e84e3db300dfd829e",
+  "pipeline_run_id": "50305113954",
+  "repository": "k9-007/predictive-maintenance-mlops",
+  "commit": "79c8d5245c83f48b630619a6da05d6eb7d64d0d3",
+  "pipeline_run_number": "1",
+  "trained_at_utc": "2026-12-18T13:38:52+00:00",
+  "versions": {
+    "python": "3.12.16",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.2.0",
+    "mlflow": "3.16.1"
+  }
+}
